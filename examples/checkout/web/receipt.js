@@ -1,4 +1,5 @@
 /* eslint-disable no-debugger */
 export function displayTotal(total) {
-    return total.toFixed(2);
+    debugger;
+    return String(total);
 }
