@@ -37,16 +37,19 @@ class Incomplete(Exception):
 
 
 def run(*command, data=None, accepted=(0,)):
+    tool = command[0]
+    stage = 'version check' if '--version' in command else 'scan' if data is not None else command[1]
+    timeout = 90 if tool == 'eslint' else 15
     if command[0] == 'eslint' and os.environ.get('CHAINGUARD_BASE_REVISION') and WOLFI_ESLINT.is_file():
         command = ('node', str(WOLFI_ESLINT), *command[1:])
     try:
-        result = subprocess.run(command, check=False, input=data, capture_output=True, timeout=15)
+        result = subprocess.run(command, check=False, input=data or b'', capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired as error:
-        raise Incomplete(f'{command[0]} timed out') from error
+        raise Incomplete(f'{tool} {stage} timed out after {timeout}s') from error
     except OSError as error:
         raise Incomplete(f'{command[0]} unavailable: {error.strerror}') from error
     if result.returncode not in accepted:
-        raise Incomplete(f'{command[0]} {command[1]} failed (exit {result.returncode})')
+        raise Incomplete(f'{tool} {stage} failed (exit {result.returncode})')
     return result.stdout
 
 
