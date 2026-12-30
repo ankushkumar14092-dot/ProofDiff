@@ -1,1 +1,1 @@
-Synthetic baseline only. The legacy exceptions are intentionally retained for a red-to-green comparison. This is not production payment code.
+Synthetic checkout demonstration. Review amount validation and receipt formatting. Existing file-level exceptions are unchanged. This is not production payment code.
