@@ -9,10 +9,11 @@ import tomllib
 from bisect import bisect_left
 from collections import Counter
 from dataclasses import dataclass
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 RUFF_VERSION = '0.17.8'
 ESLINT_VERSION = '10.17.0'
+WOLFI_ESLINT = Path('/usr/lib/node_modules/eslint/bin/eslint.js')
 JS_RULES = ('no-debugger', 'no-eval', 'no-implied-eval', 'no-new-func', 'no-script-url')
 SCANNERS = {'.py': 'ruff', '.js': 'eslint', '.cjs': 'eslint', '.mjs': 'eslint'}
 MAX_FILES = 100
@@ -36,10 +37,14 @@ class Incomplete(Exception):
 
 
 def run(*command, data=None, accepted=(0,)):
+    if command[0] == 'eslint' and os.environ.get('CHAINGUARD_BASE_REVISION') and WOLFI_ESLINT.is_file():
+        command = ('node', str(WOLFI_ESLINT), *command[1:])
     try:
         result = subprocess.run(command, check=False, input=data, capture_output=True, timeout=15)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        raise Incomplete(f'{command[0]} unavailable or timed out') from error
+    except subprocess.TimeoutExpired as error:
+        raise Incomplete(f'{command[0]} timed out') from error
+    except OSError as error:
+        raise Incomplete(f'{command[0]} unavailable: {error.strerror}') from error
     if result.returncode not in accepted:
         raise Incomplete(f'{command[0]} {command[1]} failed (exit {result.returncode})')
     return result.stdout

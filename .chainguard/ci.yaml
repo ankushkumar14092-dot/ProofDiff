@@ -4,6 +4,7 @@ environment:
     - git
     - python-3.13
     - ruff~0.17.8
+    - nodejs-24
     - eslint~10.17.0
 checks:
   proofdiff:
